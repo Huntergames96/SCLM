@@ -1,0 +1,98 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String?
+  role         UserRole  @default(VIEWER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  lastLogin    DateTime?
+  
+  documents    Document[]
+  activityLogs ActivityLog[]
+  
+  @@map("users")
+}
+
+model Document {
+  id           String     @id @default(cuid())
+  filename     String
+  originalName String     @map("original_name")
+  filePath     String     @map("file_path")
+  fileSize     Int        @map("file_size")
+  mimeType     String     @map("mime_type")
+  uploadedBy   String     @map("uploaded_by")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  
+  metadata     DocumentMetadata?
+  
+  uploader     User       @relation(fields: [uploadedBy], references: [id])
+  
+  @@map("documents")
+}
+
+model DocumentMetadata {
+  id           String           @id @default(cuid())
+  documentId   String           @unique @map("document_id")
+  pocName      String           @map("poc_name")
+  partyName    String           @map("party_name")
+  signInDate   DateTime         @map("sign_in_date")
+  expiryDate   DateTime         @map("expiry_date")
+  status       DocumentStatus
+  documentType DocumentType     @map("document_type")
+  notes        String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  
+  document     Document         @relation(fields: [documentId], references: [id])
+  
+  @@map("document_metadata")
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  action    String
+  details   String?
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id])
+  
+  @@map("activity_logs")
+}
+
+enum UserRole {
+  ADMIN
+  VIEWER
+}
+
+enum DocumentStatus {
+  ACTIVE
+  EXPIRED
+  RENEWED
+  TERMINATED
+}
+
+enum DocumentType {
+  NDA
+  SERVICE
+  VENDOR
+  OTHER
+}
